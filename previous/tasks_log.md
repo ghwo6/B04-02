@@ -28,25 +28,27 @@ ls $AGENT_HOME/
 ### 권한 부여
 ```bash
 
-sudo mkdir -p /var/log/agent-app
-ls -al /var/log/ | grep agent-app
+sudo mkdir -p /var/log/agent-app-leak
+ls -al /var/log/ | grep agent-app-leak
 
-sudo chown -R ghwo61351:ghwo61351 /var/log/agent-app
+sudo chown -R ghwo61351:ghwo61351 /var/log/agent-app-leak
 
-# drwxr-xr-x  1 root   root                 0 Dec  1 16:48 agent-app
+# drwxr-xr-x  1 root   root                 0 Dec  1 16:48 agent-app-leak
 
 ```
 
 
 ```bash
 
-touch /var/log/agent-app/test.txt
+touch /var/log/agent-app-leak/test.txt
 
-ls /var/log/agent-app | grep test.txt
+ls /var/log/agent-app-leak | grep test.txt
 
 
 
-rm /var/log/agent-app/test.txt
+rm /var/log/agent-app-leak/test.txt
+
+export $AGENT_LOG_DIR=/var/log/agent-app-leak/
 
 ```
 
