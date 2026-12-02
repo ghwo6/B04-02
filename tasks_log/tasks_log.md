@@ -83,13 +83,13 @@ export AGENT_KEY_PATH=$AGENT_HOME/api_keys/
 # 제공된 앱은 이 디렉터리 안에서 secret.key를 찾기 때문에 디렉터리 경로로 설정했다
 ```
 
-### 환경변수가 잘 입력 됬는지 확인한다.
+<!-- ### 환경변수가 잘 입력 됬는지 확인한다.
 
 ```bash
 env | grep AGENT_
-```
+``` -->
 
-###
+### 환경변수 마저 설정함
 
 ```
 MEMORY_LIMIT
@@ -105,6 +105,19 @@ export MEMORY_LIMIT=512
 export CPU_MAX_OCCUPY=100
 export MULTI_THREAD_ENABLE=1
 
+```
+
+```bash
+env | grep -E 'AGENT_|MEMORY_LIMIT|CPU_MAX_|MULTI_'
+
+# AGENT_UPLOAD_DIR=/home/ghwo61351/upload_files
+# AGENT_PORT=15034
+# CPU_MAX_OCCUPY=100
+# MULTI_THREAD_ENABLE=1
+# AGENT_KEY_PATH=/home/ghwo61351/api_keys/
+# AGENT_HOME=/home/ghwo61351
+# MEMORY_LIMIT=512
+# AGENT_LOG_DIR=/var/log/agent-app-leak/
 ```
 
 
@@ -136,5 +149,7 @@ ls $AGENT_HOME/bin/
 ```bash
 
 # $AGENT_HOME/bin/agent-app-leak
+
+nohub $AGENT_HOME/bin/agent-app-leak > ~/output.log 2>&1 &
 
 ``
