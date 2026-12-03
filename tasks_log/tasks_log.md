@@ -61,12 +61,14 @@ export AGENT_LOG_DIR=/var/log/agent-app-leak/
 echo "agent_api_key_test" | tee $AGENT_HOME/api_keys/secret.key > /dev/null
 
 # 파일이 잘 만들어 졌는지 확인함
+
 ls -l $AGENT_HOME/api_keys/secret.key
 echo $AGENT_HOME/api_keys/secret.key
+cat $AGENT_HOME/api_keys/secret.key
 
-# -rw-r--r-- 1 ghwo61351 ghwo61351 19 Nov 30 22:52 /home/ghwo61351//api_keys/secret.key
+# -rw-r--r-- 1 ghwo61351 ghwo61351 19 Nov 30 22:52 /home/ghwo61351/api_keys/secret.key
 # /home/ghwo61351//api_keys/secret.key
-# ghwo61351@agent-server:~$ 
+# agent_api_key_test
 
 ```
 
@@ -152,4 +154,17 @@ ls $AGENT_HOME/bin/
 
 nohub $AGENT_HOME/bin/agent-app-leak > ~/output.log 2>&1 &
 
-``
+```
+
+
+### OOM 상황 시연
+
+```bash
+export MEMORY_LIMIT=100
+export CPU_MAX_OCCUPY=100
+export MULTI_THREAD_ENABLE=false
+
+PYTHONUNBUFFERED=1 "$AGENT_HOME/bin/agent-app-leak" 2>&1 | tee oom_before.log
+
+```
+
