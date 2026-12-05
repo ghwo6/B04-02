@@ -1,0 +1,44 @@
+>>> Starting Agent Boot Sequence...
+[1/6] Checking User Account               [OK]
+   ... Running as service user 'ghwo61351' (uid=1267601174)
+[2/6] Verifying Environment Variables     [OK]
+   ... All required Envs correct
+[3/6] Checking Required Files             [OK]
+   ... Verified 'secret.key' with correct key string.
+[4/6] Checking Port Availability          [OK]
+   ... Port 15034 is available.
+[5/6] Verifying Log Permission            [OK]
+   ... Log directory is writable: /var/log/agent-app-leak/
+[6/6] Verifying Mission Environment       [OK]
+   ... MEMORY_LIMIT=512MB, CPU_MAX_OCCUPY=100%, MULTI_THREAD_ENABLE=False
+------------------------------------------------------------
+All Boot Checks Passed!
+Agent READY
+2026-12-05 19:08:42,283 [INFO] [SafetyGuard] Process priority lowered (nice=10).
+2026-12-05 19:08:42,283 [INFO] Agent listening at port 15034
+
+==================================================
+ [ Agent Initiate ] Resource Check 
+==================================================
+ [ MEMORY ] Limit: 512MB 		[ OK ]
+ [ CPU    ] Limit: 100%  		[ WARNING: Recommend Under 50% ]
+ [ THREAD ] Concurrency: False 		[ OK ]
+--------------------------------------------------
+ >>> SYSTEM STATUS: STABLE. STARTING WORKLOAD MONITORING...
+==================================================
+
+2026-12-05 19:08:44,295 [INFO] [CpuWorker] Started. Maximum CPU Limit: 100%
+2026-12-05 19:08:44,296 [INFO] [CpuWorker] Current Load: 5.00%
+2026-12-05 19:08:47,417 [INFO] [CpuWorker] Current Load: 8.08%
+2026-12-05 19:08:50,537 [INFO] [CpuWorker] Current Load: 13.26%
+2026-12-05 19:08:53,658 [INFO] [CpuWorker] Current Load: 13.77%
+2026-12-05 19:08:56,777 [INFO] [CpuWorker] Current Load: 19.58%
+2026-12-05 19:08:59,898 [INFO] [CpuWorker] Current Load: 28.42%
+2026-12-05 19:09:03,019 [INFO] [CpuWorker] Current Load: 29.57%
+2026-12-05 19:09:06,139 [INFO] [CpuWorker] Current Load: 32.99%
+2026-12-05 19:09:09,259 [INFO] [CpuWorker] Current Load: 38.12%
+2026-12-05 19:09:12,380 [INFO] [CpuWorker] Current Load: 41.44%
+2026-12-05 19:09:15,499 [INFO] [CpuWorker] Current Load: 44.39%
+2026-12-05 19:09:18,620 [INFO] [CpuWorker] Current Load: 49.35%
+2026-12-05 19:09:21,739 [INFO] [CpuWorker] Current Load: 50.28%
+2026-12-05 19:09:21,841 [CRITICAL] [CpuWorker] CPU Threshold Violated! (50.28%).
