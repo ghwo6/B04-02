@@ -132,3 +132,32 @@ ghwo61351@agent-server:/Users/ghwo61351/tasks_ghwo6/B04-02$ pgrep -n -f agent-ap
 cf) xargs는 x개의 input을 넘기는 명령어가 아니라 `eXtension ARGumentS`라고 한다.
 
 - 여러개의 input처럼 작용하려면 pgrep -f agent-app-leak | xargs -r -n 1 pstree -p -t -c 처럼 입력하면 한개씩 넣어준다고 한다.
+
+예를 들어 pgrep -f agent-app-leak를 실행했더니
+113926
+113927
+가 나왔을때
+
+xargs -r -n 1 pstree -p -t -c
+에서
+```bash
+pstree -p -t -c 113926
+pstree -p -t -c 113927
+```
+를 실행한다.
+
+```bash
+ghwo61351@agent-server:/Users/ghwo61351/tasks_ghwo6/B04-02$ pgrep -o -f agent-app-leak | xargs -r pstree -p -t -c
+# agent-app-leak(113926)───agent-app-leak(113927)
+# agent-app-leak(113927)
+```
+와 같은 결과가 나오고
+pgrep -o -f agent-app-leak | xargs -r -n 1 pstree -p -t -c
+로 실행 하여 하나의 인자만 넣어주게 된다면
+
+```bash
+ghwo61351@agent-server:/Users/ghwo61351/tasks_ghwo6/B04-02$ pgrep -o -f agent-app-leak | xargs -r -n 1 pstree -p -t -c
+# agent-app-leak(113926)───agent-app-leak(113927)
+```
+
+로 
