@@ -1,0 +1,95 @@
+# [Bug] CPU Spike - CpuWorker 과점유 임계치 초과에 따른 Watchdog 보호 종료 (SIGTERM)
+
+## 1. Description (현상 설명)
+- **발생 일시**: 2026-12-05 20:21:50 ~ 20:22:24 (Before 기준)
+- **실행 환경**: OrbStack Ubuntu 24.04 (`x86_64`), 일반 사용자 계정(`ghwo61351`), 포트 `0.0.0.0:15034`
+- **실행 조건**: `MEMORY_LIMIT=512MB`, `CPU_MAX_OCCUPY=100%`, `MULTI_THREAD_ENABLE=False`
+- **관측 현상**: 메모리는 `[ OK ]` 상태이나 `CPU Limit: 100% [ WARNING: Recommend Under 50% ]` 조건에서 `CpuWorker`가 동작하며 약 3초 주기로 CPU 부하가 급상승함. 실행 **약 33~34초** 만에 `[CRITICAL] [CpuWorker] CPU Threshold Violated! (51.87%)` 로그 직후 프로세스(`PID 1910`)가 보호 종료(`TERMINATED_OR_EXITED`)되고 포트 `15034`가 닫힘(`CLOSED`).
+
+---
+
+## 2. Evidence & Logs (증거 자료)
+
+### ① 프로그램 실행 로그 발췌 (`evidence/CPU/cpu_before_app.log`)
+- `Current Load`가 `5.00%`에서 시작해 약 3.1초 간격으로 가파르게 상승하다 `51.87%`에 도달하자 임계치 위반(`[CRITICAL]`) 직후 프로세스가 종료됨.
+
+```text
+2026-12-05 20:21:52,443 [INFO] [CpuWorker] Started. Maximum CPU Limit: 100%
+2026-12-05 20:21:52,443 [INFO] [CpuWorker] Current Load: 5.00%
+2026-12-05 20:21:58,685 [INFO] [CpuWorker] Current Load: 8.88%
+2026-12-05 20:22:01,806 [INFO] [CpuWorker] Current Load: 17.20%
+2026-12-05 20:22:04,926 [INFO] [CpuWorker] Current Load: 26.82%
+2026-12-05 20:22:08,046 [INFO] [CpuWorker] Current Load: 33.41%
+2026-12-05 20:22:14,286 [INFO] [CpuWorker] Current Load: 40.29%
+2026-12-05 20:22:20,528 [INFO] [CpuWorker] Current Load: 47.96%
+2026-12-05 20:22:23,649 [INFO] [CpuWorker] Current Load: 51.87%
+2026-12-05 20:22:23,751 [CRITICAL] [CpuWorker] CPU Threshold Violated! (51.86999999999999%).
+```
+
+### ② `monitor.sh` 관제 로그 발췌 (`evidence/CPU/cpu_before_monitor.log`)
+- 메모리(`RSS`)는 **`18.0MB`**로 전혀 증가하지 않았으며, `DISK:388G` 등 시스템 자원도 정상인 상태에서 단독 프로세스(`PID 1910`)의 CPU 부하 상승 후 `20:22:24`에 종료됨.
+
+```text
+[2026-12-05 20:21:50] PROCESS:agent-app-leak PPID:1908 PID:1910 CPU:9.3% MEM:0.1% RSS:18.0MB THREADS:1 STAT:SN+ PORT15034:LISTEN DISK:388G FIREWALL:inactive
+...
+[2026-12-05 20:22:05] PROCESS:agent-app-leak PPID:1908 PID:1910 CPU:0.7% MEM:0.1% RSS:18.0MB THREADS:1 STAT:SN+ PORT15034:LISTEN DISK:388G FIREWALL:inactive
+[2026-12-05 20:22:14] PROCESS:agent-app-leak PPID:1908 PID:1910 CPU:0.9% MEM:0.1% RSS:18.0MB THREADS:1 STAT:SN+ PORT15034:LISTEN DISK:388G FIREWALL:inactive
+[2026-12-05 20:22:23] PROCESS:agent-app-leak PPID:1908 PID:1910 CPU:1.0% MEM:0.1% RSS:18.0MB THREADS:1 STAT:SN+ PORT15034:LISTEN DISK:388G FIREWALL:inactive
+[2026-12-05 20:22:24] PROCESS:agent-leak-app STATUS:TERMINATED_OR_EXITED PORT15034:CLOSED DISK:388G FIREWALL:inactive
+```
+
+### ③ 시스템 도구(`top -b`, `htop`, `top`) 교차 증거
+- **`top -b` 배치 로그 (`evidence/CPU/cpu_before_top.log`, `PID 1910`, `NI 10`)**:
+  - `20:21:51` `%CPU 0.0% (TIME+ 0:00.04)` → `20:22:03` `1.0%` → `20:22:05` `1.5%` → `20:22:11` `2.5%` → `20:22:17` **`R` (Running) 상태** 포착 (`TIME+ 0:00.26`) → `20:22:21` `2.5% (TIME+ 0:00.33)` → `20:22:25` `Tasks: 0 total` (종료).
+
+![htop CPU 상승 전](../evidence/CPU/cpu_1_htop_low.png)
+![htop CPU 상승 후](../evidence/CPU/cpu_2_htop_high.png)
+![top CPU 상승 전](../evidence/CPU/cpu_3_top_cpu_low.png)
+![top CPU 상승 후](../evidence/CPU/cpu_4_top_high.png)
+
+---
+
+## 3. Root Cause Analysis (원인 분석)
+
+1. **단독 프로세스의 CPU 연산 증가 및 지연 유발 원리**:
+   - `cpu_before_top.log`에서 `PID 1910`의 `%CPU`가 `0.0% → 2.5%`(`TIME+ 0:00.04 → 0:00.33`, `R` 상태 포착)로 상승하고, `htop`(`1.3% (R) → 3.3%`)과 `top`(`0.3% → 1.7%`, 전체 프로세스 중 **CPU 점유율 1위**)에서도 동일하게 단독 프로세스의 CPU 점유율 상승이 관측되었습니다. 반면 `RSS`는 `18.0MB`, `DISK`는 `388G`로 변동이 없어 메모리/디스크 병목이 아닌 CPU 부하 증가가 직접적인 원인임을 확인했습니다.
+   - `top`/`htop` 절대 수치가 앱 내부 `Current Load(51.87%)`보다 작게 관측된 이유는 ① 멀티코어 가상머신 환경, ② 약 3초 주기로 연산 버스트 후 대기하는 동작, ③ `[SafetyGuard] nice=10` 우선순위 하향(`%Cpu(s)`의 `ni` 항목 상승 확인), ④ `ps %cpu`의 누적 평균 특성 때문입니다.
+   - OS 스케줄링 관점에서 특정 프로세스가 CPU 코어를 과점유하면 다른 프로세스들이 **Run Queue(실행 대기 큐)**에서 대기하며 컨텍스트 스위칭 비용과 시스템 전체 **응답 지연(Latency)**이 커집니다.
+2. **오류 크래시가 아닌 Watchdog 보호 조치(`SIGTERM`)**:
+   - 이번 종료는 미처리 예외 크래시가 아니라, 시스템 전체 응답 불능을 막기 위해 내부 감시 루틴(**Watchdog**)이 CPU 임계치 초과를 감지하고 **`SIGTERM(15)`** 시그널을 보내 프로세스를 안전하게 내린 보호 조치입니다.
+   - OOM(`SIGKILL(9)`)은 프로세스가 가로챌 수 없는 즉시 강제 종료인 반면, Watchdog의 `SIGTERM(15)`은 정상 정리(Graceful Shutdown) 경로를 통해 종료를 유도합니다.
+
+---
+
+## 4. Workaround & Verification (조치 및 검증)
+
+### ① 임시 조치 (Workaround)
+- `CPU_MAX_OCCUPY` 환경변수를 `100` → **`40`** (`Recommend Under 50%` 충족)으로 조정하여 재실행(`PID 3706`, `PPID 3704`).
+
+### ② Before & After 비교 결과 (`evidence/CPU/cpu_after_app.log`, `cpu_after_monitor.log`)
+
+| 비교 항목 | Before (`CPU_MAX_OCCUPY=100%`) | After (`CPU_MAX_OCCUPY=40%`) |
+| --- | --- | --- |
+| **Resource Check (`[ CPU ]`)** | `100% [ WARNING: Recommend Under 50% ]` | **`40% [ OK ]`** (전 항목 `[ OK ]`) |
+| **실행 모드** | `CpuWorker` 단독 임계치 돌파 | **`[Healthy System Monitoring]`** |
+| **부하 상한 및 쿨다운** | `5.00% → 51.87%` 폭주 후 `[CRITICAL]` | **`40.00%` 도달 시 자동 쿨다운(`5.00%`) 4회 반복** |
+| **생존 시간 및 종료 여부** | **약 34초** 만에 `Watchdog (SIGTERM)` 종료 | **약 3분(`20:45:07 ~ 20:47:55`)간 무중단 생존** (`[CRITICAL]` 0건) |
+| **포트 / 스레드 상태** | 종료 후 `PORT15034:CLOSED` | 전 구간 **`PORT15034:LISTEN`** 유지 (`THREADS:3`, `STAT:SNl+`) |
+
+```text
+# After 실행 로그 발췌 (evidence/CPU/cpu_after_app.log)
+2026-12-05 20:45:46,553 [INFO] [CpuWorker] Peak reached (40.00%). Starting cooldown...
+2026-12-05 20:46:02,167 [INFO] [CpuWorker] Cooldown complete (5.00%). Resuming load increase...
+2026-12-05 20:46:24,013 [INFO] [CpuWorker] Peak reached (40.00%). Starting cooldown...
+2026-12-05 20:46:42,793 [INFO] [CpuWorker] Cooldown complete (5.00%). Resuming load increase...
+2026-12-05 20:47:01,514 [INFO] [CpuWorker] Peak reached (40.00%). Starting cooldown...
+2026-12-05 20:47:29,597 [INFO] [CpuWorker] Cooldown complete (5.00%). Resuming load increase...
+2026-12-05 20:47:51,438 [INFO] [CpuWorker] Peak reached (40.00%). Starting cooldown...
+
+# After monitor.sh 발췌 (evidence/CPU/cpu_after_monitor.log)
+[2026-12-05 20:45:07] PROCESS:agent-app-leak PPID:3704 PID:3706 CPU:15.3% MEM:0.1% RSS:18.0MB THREADS:1 STAT:SN+ PORT15034:LISTEN DISK:388G FIREWALL:inactive
+[2026-12-05 20:47:55] PROCESS:agent-app-leak PPID:3704 PID:3706 CPU:1.8% MEM:1.8% RSS:292.9MB THREADS:3 STAT:SNl+ PORT15034:LISTEN DISK:388G FIREWALL:inactive
+```
+
+### ③ 근본 해결을 위한 추가 제안 (Root Fix)
+- `CPU_MAX_OCCUPY=40` 설정으로 쿨다운 기반 안정 동작을 확보했으나, 근본 해결을 위해서는 ① `py-spy`/`perf` Flame Graph 프로파일링으로 핫스팟 함수 특정, ② 연산 알고리즘 시간복잡도 개선 및 Busy-Loop 제거(비동기 I/O 전환), ③ 고부하 작업의 메시지 큐(SQS/Kafka) 비동기 워커 분리 및 Auto Scaling(HPA/ASG) 구성이 필요합니다.
