@@ -1,0 +1,70 @@
+>>> Starting Agent Boot Sequence...
+[1/6] Checking User Account               [OK]
+   ... Running as service user 'ghwo61351' (uid=1267601174)
+[2/6] Verifying Environment Variables     [OK]
+   ... All required Envs correct
+[3/6] Checking Required Files             [OK]
+   ... Verified 'secret.key' with correct key string.
+[4/6] Checking Port Availability          [OK]
+   ... Port 15034 is available.
+[5/6] Verifying Log Permission            [OK]
+   ... Log directory is writable: /var/log/agent-app-leak/
+[6/6] Verifying Mission Environment       [OK]
+   ... MEMORY_LIMIT=512MB, CPU_MAX_OCCUPY=40%, MULTI_THREAD_ENABLE=False
+------------------------------------------------------------
+All Boot Checks Passed!
+Agent READY
+2026-12-07 16:24:44,301 [INFO] [SafetyGuard] Process priority lowered (nice=10).
+2026-12-07 16:24:44,302 [INFO] Agent listening at port 15034
+
+==================================================
+ [ Agent Initiate ] Resource Check 
+==================================================
+ [ MEMORY ] Limit: 512MB 		[ OK ]
+ [ CPU    ] Limit: 40%  		[ OK ]
+ [ THREAD ] Concurrency: False 		[ OK ]
+--------------------------------------------------
+ >>> SYSTEM STATUS: STABLE. STARTING WORKLOAD MONITORING...
+==================================================
+
+2026-12-07 16:24:46,313 [INFO] >>> Scenario Selected: [Healthy System Monitoring]
+
+>>> [SYSTEM] ALL CONFIGURATIONS OPTIMAL. RUNNING STABILITY TEST... <<<
+
+2026-12-07 16:24:46,314 [INFO] [Scheduler] Task Scheduler Initialized.
+2026-12-07 16:24:46,314 [INFO] [Scheduler] Registered Tasks: ['Thread-A', 'Thread-B', 'Thread-C']
+2026-12-07 16:24:46,314 [INFO] [Scheduler] Starting task execution...
+2026-12-07 16:24:46,315 [INFO] [Thread-A] Task Started. Calculating... (20%)
+2026-12-07 16:24:46,366 [INFO] [Thread-A] Calculating... (40%)
+2026-12-07 16:24:46,418 [INFO] [Thread-A] Calculating... (60%)
+2026-12-07 16:24:46,470 [INFO] [Thread-A] Calculating... (80%)
+2026-12-07 16:24:46,522 [INFO] [Thread-A] Task Completed. (100%)
+2026-12-07 16:24:46,574 [INFO] [Thread-B] Task Started. Calculating... (20%)
+2026-12-07 16:24:46,625 [INFO] [Thread-B] Calculating... (40%)
+2026-12-07 16:24:46,677 [INFO] [Thread-B] Calculating... (60%)
+2026-12-07 16:24:46,728 [INFO] [Thread-B] Calculating... (80%)
+2026-12-07 16:24:46,780 [INFO] [Thread-B] Task Completed. (100%)
+2026-12-07 16:24:46,832 [INFO] [Thread-C] Task Started. Calculating... (20%)
+2026-12-07 16:24:46,883 [INFO] [Thread-C] Calculating... (40%)
+2026-12-07 16:24:46,935 [INFO] [Thread-C] Calculating... (60%)
+2026-12-07 16:24:46,985 [INFO] [Thread-C] Calculating... (80%)
+2026-12-07 16:24:47,037 [INFO] [Thread-C] Task Completed. (100%)
+2026-12-07 16:24:47,088 [INFO] [Scheduler] All tasks completed.
+2026-12-07 16:24:47,127 [INFO] [MemoryWorker] Current Heap: 25MB
+2026-12-07 16:24:47,127 [INFO] [CpuWorker] Started. Maximum CPU Limit: 40%
+2026-12-07 16:24:47,127 [INFO] [CpuWorker] Current Load: 5.00%
+2026-12-07 16:24:50,181 [INFO] [MemoryWorker] Current Heap: 50MB
+2026-12-07 16:24:50,246 [INFO] [CpuWorker] Current Load: 11.92%
+2026-12-07 16:24:53,235 [INFO] [MemoryWorker] Current Heap: 75MB
+2026-12-07 16:24:53,364 [INFO] [CpuWorker] Current Load: 14.41%
+2026-12-07 16:24:56,272 [INFO] [MemoryWorker] Current Heap: 100MB
+2026-12-07 16:24:56,482 [INFO] [CpuWorker] Current Load: 17.42%
+2026-12-07 16:24:59,327 [INFO] [MemoryWorker] Current Heap: 125MB
+2026-12-07 16:24:59,600 [INFO] [CpuWorker] Current Load: 17.91%
+2026-12-07 16:25:02,381 [INFO] [MemoryWorker] Current Heap: 150MB
+2026-12-07 16:25:02,719 [INFO] [CpuWorker] Current Load: 19.37%
+2026-12-07 16:25:05,435 [INFO] [MemoryWorker] Current Heap: 175MB
+2026-12-07 16:25:05,839 [INFO] [CpuWorker] Current Load: 22.21%
+2026-12-07 16:25:08,490 [INFO] [MemoryWorker] Current Heap: 200MB
+2026-12-07 16:25:08,957 [INFO] [CpuWorker] Current Load: 22.36%
+2026-12-07 16:25:11,533 [INFO] [MemoryWorker] Current Heap: 225MB
