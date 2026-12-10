@@ -10,6 +10,22 @@
 
 ## 2. Evidence & Logs (증거 자료)
 
+### 0) Before 재현 절차 (환경 구성 → 관제 실행 → 앱 실행)
+```bash
+# 1) 최초 1회 환경 구성 (디렉터리, /var/log/agent-app-leak 권한, secret.key, 바이너리 복사)
+bash setup.sh
+
+# 2) [터미널 A - 관제] PPID 기반 워커 자동 추적 모니터 실행 (1초 주기)
+./monitor.sh evidence/OOM/oom_before_monitor.log 1
+
+# 3) [터미널 B - 앱 실행] 환경변수 로드 후 OOM Before 조건 설정 및 실행
+source ./env.sh
+export MEMORY_LIMIT=100
+export CPU_MAX_OCCUPY=100
+export MULTI_THREAD_ENABLE=false
+PYTHONUNBUFFERED=1 "$AGENT_HOME/bin/agent-app-leak" 2>&1 | tee evidence/OOM/oom_before_app.log
+```
+
 ### ① `monitor.sh` 관제 로그 발췌 (`evidence/OOM/oom_before_monitor.log`)
 - 부모 로더(`PPID:10522`)의 자식 워커(`PID:10524`)를 추적한 결과, CPU 점유율은 `1.4% ~ 2.6%`로 안정적인 반면 **물리 메모리(`RSS`)만 매 3초마다 `+25MB`씩 선형 상승**한 뒤 `22:10:10`에 종료됨.
 
@@ -61,9 +77,18 @@
 
 ## 4. Workaround & Verification (조치 및 검증)
 
-### ① 임시 조치 (Workaround)
+### ① 임시 조치 (Workaround) 및 After 재현 절차
 - `MEMORY_LIMIT` 환경변수를 `100MB` → **`256MB`**로 상향 조정하여 가용 메모리 한도를 확보한 뒤 재실행(`PID 11369`, `PPID 11367`).
 - *(참고: `evidence/CPU/cpu_after_app.log` 및 `cpu_after_monitor.log`의 `[Healthy System Monitoring]` 조건 `MEMORY_LIMIT=512MB`, `CPU_MAX_OCCUPY=40%`에서는 `525MB` 도달 시 `Memory Cache Flushed`로 캐시가 비워지며 `RSS 518.3MB → 18.2MB`로 자동 회복됨을 추가 확인)*
+
+```bash
+# 1) [터미널 A - 관제] 기존 모니터 중단(Ctrl+C) 후 After용 로그로 재시작
+./monitor.sh evidence/OOM/oom_after_monitor.log 1
+
+# 2) [터미널 B - 앱 실행] MEMORY_LIMIT만 256MB로 상향 후 재실행
+export MEMORY_LIMIT=256
+PYTHONUNBUFFERED=1 "$AGENT_HOME/bin/agent-app-leak" 2>&1 | tee evidence/OOM/oom_after_app.log
+```
 
 ### ② Before & After 비교 결과 (`evidence/OOM/oom_after_app.log`, `oom_after_monitor.log`)
 

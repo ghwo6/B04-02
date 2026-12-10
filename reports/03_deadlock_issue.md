@@ -10,6 +10,25 @@
 
 ## 2. Evidence & Logs (증거 자료)
 
+### 0) Before 재현 절차 (환경 구성 → 관제 실행 → 앱 실행)
+```bash
+# 1) 최초 1회 환경 구성
+bash setup.sh
+
+# 2) [터미널 A - 관제] 실시간 모니터 실행 (2초 주기)
+./monitor.sh evidence/DEADLOCK/deadlock_before_monitor.log 2
+
+# 3) [터미널 B - 앱 실행] 환경변수 로드 후 Deadlock Before 조건 설정 및 실행
+source ./env.sh
+export MEMORY_LIMIT=512
+export CPU_MAX_OCCUPY=40
+export MULTI_THREAD_ENABLE=true
+PYTHONUNBUFFERED=1 "$AGENT_HOME/bin/agent-app-leak" 2>&1 | tee evidence/DEADLOCK/deadlock_before_app.log
+
+# 4) [터미널 C - 스레드 정체 확인] 로그 출력이 멈춘 뒤 htop(H: 스레드 표시, F4: 필터)으로 상태 확인
+htop
+```
+
 ### ① 프로그램 마지막 실행 로그 발췌 (`evidence/DEADLOCK/deadlock_before_app.log`)
 - `16:07:01`에 두 스레드가 각각 서로 다른 락을 점유(`Holding...`)한 뒤, `16:07:03`에 상대방의 락을 요구하며 `BLOCKED` 상태에 빠진 이후 추가 로그가 영구 중단됨.
 
@@ -71,8 +90,23 @@
 
 ## 4. Workaround & Verification (조치 및 검증)
 
-### ① 임시 조치 (Workaround)
-1. 무응답 상태에 빠진 프로세스를 정리한 뒤, `MULTI_THREAD_ENABLE` 환경변수를 `True` → **`False`**로 변경해 재실행(`2026-12-07 16:24:44`, `PPID:7737`, `PID:7739`).
+### ① 임시 조치 (Workaround) 및 After 재현 절차
+1. 무응답 상태에 빠진 워커·부모 프로세스를 `kill -9`로 정리한 뒤, `MULTI_THREAD_ENABLE` 환경변수를 `True` → **`False`**로 변경해 재실행(`2026-12-07 16:24:44`, `PPID:7737`, `PID:7739`).
+
+```bash
+# 1) 멈춘 워커 및 부모 프로세스 강제 종료 후 잔여 프로세스 확인
+ROOT_PID="$(pgrep -f 'agent-app-leak' | head -n 1)"
+WORKER_PID="$(pgrep -P "$ROOT_PID" | tail -n 1)"
+kill -9 "$WORKER_PID" "$ROOT_PID" 2>/dev/null || true
+ps -ef | grep -E "agent-app-leak|agent-leak-app" | grep -v grep
+
+# 2) [터미널 A - 관제] 기존 모니터 중단(Ctrl+C) 후 After용 로그로 재시작
+./monitor.sh evidence/DEADLOCK/deadlock_after_monitor.log 2
+
+# 3) [터미널 B - 앱 실행] MULTI_THREAD_ENABLE=false 변경 후 재실행
+export MULTI_THREAD_ENABLE=false
+PYTHONUNBUFFERED=1 "$AGENT_HOME/bin/agent-app-leak" 2>&1 | tee evidence/DEADLOCK/deadlock_after_app.log
+```
 
 ### ② Before & After 비교 결과 (`evidence/DEADLOCK/deadlock_after_app.log`, `deadlock_after_monitor.log`)
 

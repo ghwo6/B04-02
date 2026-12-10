@@ -10,6 +10,26 @@
 
 ## 2. Evidence & Logs (증거 자료)
 
+### 0) Before 재현 절차 (환경 구성 → 관제 실행 → 앱 실행)
+```bash
+# 1) 최초 1회 환경 구성
+bash setup.sh
+
+# 2) [터미널 A - 관제] 실시간 모니터 실행 (1초 주기)
+./monitor.sh evidence/CPU/cpu_before_monitor.log 1
+
+# 3) [터미널 B - 앱 실행] 환경변수 로드 후 CPU Spike Before 조건 설정 및 실행
+source ./env.sh
+export MEMORY_LIMIT=512
+export CPU_MAX_OCCUPY=100
+export MULTI_THREAD_ENABLE=false
+PYTHONUNBUFFERED=1 "$AGENT_HOME/bin/agent-app-leak" 2>&1 | tee evidence/CPU/cpu_before_app.log
+
+# 4) [터미널 C - 보조 관제] 대화형 도구로 단독 프로세스 CPU 상승 확인
+htop   # F4 필터(agent-app-leak) 적용 후 상승 구간 캡처
+top    # 전체 프로세스 중 CPU 점유율 순위 확인
+```
+
 ### ① 프로그램 실행 로그 발췌 (`evidence/CPU/cpu_before_app.log`)
 - `Current Load`가 `5.00%`에서 시작해 약 3.1초 간격으로 가파르게 상승하다 `51.87%`에 도달하자 임계치 위반(`[CRITICAL]`) 직후 프로세스가 종료됨.
 
@@ -38,9 +58,14 @@
 [2026-12-05 20:22:24] PROCESS:agent-leak-app STATUS:TERMINATED_OR_EXITED PORT15034:CLOSED DISK:388G FIREWALL:inactive
 ```
 
-### ③ 시스템 도구(`top -b`, `htop`, `top`) 교차 증거
-- **`top -b` 배치 로그 (`evidence/CPU/cpu_before_top.log`, `PID 1910`, `NI 10`)**:
-  - `20:21:51` `%CPU 0.0% (TIME+ 0:00.04)` → `20:22:03` `1.0%` → `20:22:05` `1.5%` → `20:22:11` `2.5%` → `20:22:17` **`R` (Running) 상태** 포착 (`TIME+ 0:00.26`) → `20:22:21` `2.5% (TIME+ 0:00.33)` → `20:22:25` `Tasks: 0 total` (종료).
+### ③ 시스템 도구(`htop`, `top`, `top -b`) 교차 증거
+- **`top -b` 배치 모드 시도 (x — 좋은 방법은 아니었음)**:
+  ```bash
+  ROOT_PID="$(pgrep -f 'agent-app-leak' | head -n 1)"
+  WORKER_PID="$(pgrep -P "$ROOT_PID" | tail -n 1)"
+  top -b -d 2 -p "${WORKER_PID:-$ROOT_PID}" | tee evidence/CPU/cpu_before_top.log
+  ```
+  - `evidence/CPU/cpu_before_top.log` (`PID 1910`, `NI 10`)에서 `%CPU 0.0% → 2.5%`, `TIME+ 0:00.04 → 0:00.33`, `R` 상태(`20:22:17`) 및 `Tasks: 0 total`(`20:22:25`)을 기록했으나, **매 주기마다 상단 헤더가 반복 출력되어 로그가 길어지고 가독성이 떨어져 CPU 급상승을 직관적으로 검증하기에는 좋은 방법이 아니었음.** 대신 대화형 `htop` / `top` 캡처와 `monitor.sh` 조합이 훨씬 명확했음.
 
 ![htop CPU 상승 전](../evidence/CPU/cpu_1_htop_low.png)
 ![htop CPU 상승 후](../evidence/CPU/cpu_2_htop_high.png)
@@ -63,8 +88,17 @@
 
 ## 4. Workaround & Verification (조치 및 검증)
 
-### ① 임시 조치 (Workaround)
+### ① 임시 조치 (Workaround) 및 After 재현 절차
 - `CPU_MAX_OCCUPY` 환경변수를 `100` → **`40`** (`Recommend Under 50%` 충족)으로 조정하여 재실행(`PID 3706`, `PPID 3704`).
+
+```bash
+# 1) [터미널 A - 관제] 기존 모니터 중단(Ctrl+C) 후 After용 로그로 재시작
+./monitor.sh evidence/CPU/cpu_after_monitor.log 1
+
+# 2) [터미널 B - 앱 실행] CPU_MAX_OCCUPY만 40%로 하향 조정 후 재실행
+export CPU_MAX_OCCUPY=40
+PYTHONUNBUFFERED=1 "$AGENT_HOME/bin/agent-app-leak" 2>&1 | tee evidence/CPU/cpu_after_app.log
+```
 
 ### ② Before & After 비교 결과 (`evidence/CPU/cpu_after_app.log`, `cpu_after_monitor.log`)
 
