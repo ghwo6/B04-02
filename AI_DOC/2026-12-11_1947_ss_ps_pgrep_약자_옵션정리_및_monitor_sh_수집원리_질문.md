@@ -131,3 +131,11 @@ THREADS="$(ps -L -p "$WORKER_PID" --no-headers 2>/dev/null | wc -l | tr -d ' ')"
     ├──▶ [ss -tln] 15034 포트 LISTEN / CLOSED 판별
     └──▶ [df -h /], [ufw/systemctl] 디스크 여유량 및 방화벽 상태 수집
 ```
+
+---
+
+## 참고 문서 (Related Study & Deep-Dive)
+- [`monitor.sh` 설계 핵심 개념 및 아키텍처 정리](./2026-12-04_1951_monitor_sh_%EC%84%A4%EA%B3%84_%ED%95%B5%EC%8B%AC%EA%B0%9C%EB%85%90_%EB%B0%8F_%EC%95%84%ED%82%A4%ED%85%8D%EC%B2%98_%EC%A0%95%EB%A6%AC_%EC%A7%88%EB%AC%B8.md) — TOCTOU 방어, 상태 전이, 에러 처리 철학
+- [`monitor.sh` `ps` 데이터 수집 및 코드 해석](./2026-12-05_1347_monitor_sh_ps_%EB%8D%B0%EC%9D%B4%ED%84%B0%EC%88%98%EC%A7%91_%EB%B0%8F_%EC%BD%94%EB%93%9C%ED%95%B4%EC%84%9D_%EC%A7%88%EB%AC%B8.md) — 필드 파싱 상세
+- [`/proc` 가상 파일시스템에서 CPU·메모리 직접 확인](./2026-12-07_1556_proc_%EA%B0%80%EC%83%81%ED%8C%8C%EC%9D%BC%EC%8B%9C%EC%8A%A4%ED%85%9C%EC%97%90%EC%84%9C_CPU_%EB%A9%94%EB%AA%A8%EB%A6%AC_%EC%A7%81%EC%A0%91%ED%99%95%EC%9D%B8_%EC%A7%88%EB%AC%B8.md) — `ps`가 읽는 커널 파일 원리
+- [`pstree` · `htop` 프로세스·멀티스레드 구조 확인](./2026-12-05_1245_pstree_htop_%ED%94%84%EB%A1%9C%EC%84%B8%EC%8A%A4_%EB%A9%80%ED%8B%B0%EC%8A%A4%EB%A0%88%EB%93%9C_%EA%B5%AC%EC%A1%B0%ED%99%95%EC%9D%B8_%EC%A7%88%EB%AC%B8.md) — `pgrep`과 다른 트리 시각화 도구

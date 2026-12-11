@@ -65,3 +65,10 @@
   → *"큐에 먼저 들어온 작업이 100% 끝날 때까지 중간에 CPU를 뺏지 않고 순서대로 처리하는 방식"*
 - **우리 로그가 Round-Robin이 아닌 결정적 증거 1가지는?**
   → *"`Thread-A`가 `20% → 100%` 완료될 때까지 단 한 번도 중단되거나 `Thread-B`가 끼어든 기록이 없기 때문"*
+
+---
+
+## 참고 문서 (Related Study & Deep-Dive)
+- [보너스 과제: 스케줄링 알고리즘 추론 완전정복 가이드](./2026-12-07_2015_%EB%B3%B4%EB%84%88%EC%8A%A4%EA%B3%BC%EC%A0%9C_%EC%8A%A4%EC%BC%80%EC%A4%84%EB%A7%81_%EC%95%8C%EA%B3%A0%EB%A6%AC%EC%A6%98_%EC%B6%94%EB%A1%A0_%EC%99%84%EC%A0%84%EC%A0%95%EB%B3%B5_%EA%B0%80%EC%9D%B4%EB%93%9C_%EC%A7%88%EB%AC%B8.md) — 로그 분석 절차 상세
+- [보너스 과제 최종 리포트 (스케줄링 알고리즘 추론)](../reports/04_bonus_scheduling_analysis.md) — 실제 관측 리포트
+- [CPU 내부 핵심 동작 정리: CPU 캐시, 문맥 교환, CAS](./2026-12-11_2104_CPU_%EC%BA%90%EC%8B%9C_%EC%BB%A8%ED%85%8D%EC%8A%A4%ED%8A%B8%EC%8A%A4%EC%9C%84%EC%B9%AD_CAS_%EB%8F%99%EC%9E%91%EC%9B%90%EB%A6%AC_%EC%A7%88%EB%AC%B8.md) — 문맥 교환과 캐시 미스 오버헤드 원리

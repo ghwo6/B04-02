@@ -69,3 +69,10 @@ bash(1866) ─┬─ agent-app-leak(7688) ─── agent-app-leak(7690) ─┬�
 - **추가 확보 권장 / 필수**:
   1. `ps -ef | grep agent-app-leak` 및 `ps -L -p <워커PID>` (또는 `top -H`) 텍스트 증거
   2. 멈춘 프로세스 종료(`kill -9 <워커PID> <부모PID>`) 후 **`MULTI_THREAD_ENABLE=false` (After)** 재실행하여 Deadlock 회피 검증 로그 확보
+
+---
+
+## 참고 문서 (Related Study & Deep-Dive)
+- [평가 항목 #15 보완: 데드락 스레드 콜스택 추적 및 `futex_wait` 커널 분석](./2026-12-11_2038_%ED%8F%89%EA%B0%8015%EB%B2%88_%EB%8D%B0%EB%93%9C%EB%9D%BD_%EC%8A%A4%EB%A0%88%EB%93%9C_%EC%BD%9C%EC%8A%A4%ED%83%9D_%EC%B6%94%EC%A0%81_%EB%B0%8F_futex_wait_%EB%B6%84%EC%84%9D_%EC%A7%88%EB%AC%B8.md) — `PID 27802` 커널 콜스택 교차 대조
+- [Deadlock 로그 기반 심화 추론 3가지](./2026-12-07_2154_Deadlock_%EB%A1%9C%EA%B7%B8%EA%B8%B0%EB%B0%98_%EC%8B%AC%ED%99%94%EC%B6%94%EB%A1%A0_3%EA%B0%80%EC%A7%80_%EC%A7%88%EB%AC%B8.md) — 로그 기반 심화 분석
+- [Deadlock 장애 분석 리포트](../reports/03_deadlock_issue.md) — 최종 제출 리포트

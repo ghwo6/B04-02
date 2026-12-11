@@ -58,3 +58,10 @@
 | **OS / 보호 동작** | MemoryGuard / OOM Killer (**`SIGKILL`**) | Watchdog (**`SIGTERM`**) | 스스로 못 빠져나옴 → **`kill -9`** 필요 |
 | **임시 조치 (Workaround)** | `MEMORY_LIMIT` 상향 | `CPU_MAX_OCCUPY` 하향(40%) | `MULTI_THREAD_ENABLE=false` |
 | **근본 해결 (Root Fix)** | 불필요한 힙 객체 해제 리팩토링 | 연산 로직/알고리즘 최적화 | 락 획득 순서 통일(순환 대기 제거), 타임아웃 적용 |
+
+---
+
+## 참고 문서 (Related Study & Deep-Dive)
+- [OOM · CPU Spike · Deadlock 근본 해결 방법(Root Fix) 상세 설명](./2026-12-07_2004_OOM_CPU_Deadlock_%EA%B7%BC%EB%B3%B8%ED%95%B4%EA%B2%B0%EB%B0%A9%EB%B2%95_%EC%83%81%EC%84%B8%EC%84%A4%EB%AA%85_%EC%A7%88%EB%AC%B8.md) — 코드·아키텍처 레벨 근본 해결
+- [CPU Spike · Memory Leak(OOM) · Deadlock 실제 유명 장애 사례 정리](./2026-12-07_1706_CPU_%EB%A9%94%EB%AA%A8%EB%A6%AC_%EB%8D%B0%EB%93%9C%EB%9D%BD_%EC%8B%A4%EC%A0%9C_%EC%9C%A0%EB%AA%85%EC%9E%A5%EC%95%A0%EC%82%AC%EB%A1%80_%EC%A7%88%EB%AC%B8.md) — Cloudflare · AWS · NASA 패스파인더
+- [동시·복합 장애 우선순위 결정 기준 및 대응 절차 (Runbook)](../reports/05_concurrent_incident_triage.md) — 3대 장애 동시 발생 시 Triage 절차

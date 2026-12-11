@@ -141,3 +141,10 @@ def worker_with_timeout(first_lock, second_lock):
 ### ④ 방법 4 (운영 자동 복구): 워커 Heartbeat 기반 Liveness Probe
 Deadlock은 TCP 포트(`15034`)가 `LISTEN` 상태로 남아있기 때문에 단순 포트 확인만으로는 살아있는 것처럼 속기 쉽습니다.
 - **해결**: 헬스체크 엔드포인트(`/healthz`)가 단순히 `200 OK`만 돌려주지 말고 **워커 스레드가 최근 몇 초 내에 정상 루프를 돌았다는 Heartbeat 타임스탬프**를 확인해 응답하도록 만들고, Kubernetes **Liveness Probe**가 응답 실패 시 컨테이너를 자동 재시작하게 구성합니다.
+
+---
+
+## 참고 문서 (Related Study & Deep-Dive)
+- [OOM · CPU Spike · Deadlock 3대 장애 개념 정리](./2026-12-07_1608_OOM_CPU_Spike_Deadlock_3%EB%8C%80%EC%9E%A5%EC%95%A0_%EA%B0%9C%EB%85%90%EC%A0%95%EB%A6%AC_%EC%A7%88%EB%AC%B8.md) — 장애별 발생 원리 요약
+- [CPU · 메모리 · 데드락 추후 자원관리 실무 작업](./2026-12-07_1648_CPU_%EB%A9%94%EB%AA%A8%EB%A6%AC_%EB%8D%B0%EB%93%9C%EB%9D%BD_%EC%B6%94%ED%9B%84_%EC%9E%90%EC%9B%90%EA%B4%80%EB%A6%AC_%EC%8B%A4%EB%AC%B4%EC%9E%91%EC%97%85_%EC%A7%88%EB%AC%B8.md) — 운영 단계 자원 관리
+- [동시·복합 장애 우선순위 결정 기준 및 대응 절차 (Runbook)](../reports/05_concurrent_incident_triage.md) — 임시 복구(Mitigate First) 후 사후 Root Fix 연결

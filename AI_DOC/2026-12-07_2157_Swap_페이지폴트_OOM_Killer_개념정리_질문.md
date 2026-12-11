@@ -42,3 +42,11 @@
 - **B04-02 미션과의 연결**:
   - 이번 미션의 **`MemoryGuard`**는 OS 커널의 OOM Killer가 개입해 시스템 전체가 출렁이기 전에, 애플리케이션 스스로 `MEMORY_LIMIT`을 감시하다 자가 종료하는 보호 기제입니다.
   - Docker/Kubernetes에서 메모리 제한을 넘겨 컨테이너가 죽었을 때 뜨는 **`OOMKilled (Exit Code 137 = 128 + 9)`**이 바로 커널 OOM Killer가 `SIGKILL(9)`를 보낸 결과입니다.
+
+---
+
+## 참고 문서 (Related Study & Deep-Dive)
+- [CPU 캐시 vs 물리 RAM, Swap(페이징), Cache Hit/Miss vs Page Hit/Fault 정리](./2026-12-11_2102_CPU%EC%BA%90%EC%8B%9C_%EB%AC%BC%EB%A6%ACRAM_Swap_PageHit_PageFault_%ED%8E%98%EC%9D%B4%EC%A7%95_%EA%B0%9C%EB%85%90%EC%A0%95%EB%A6%AC_%EC%A7%88%EB%AC%B8.md) — 메모리 계층 및 페이징 심화
+- [CPU 내부 핵심 동작 정리: CPU 캐시, 문맥 교환, CAS](./2026-12-11_2104_CPU_%EC%BA%90%EC%8B%9C_%EC%BB%A8%ED%85%8D%EC%8A%A4%ED%8A%B8%EC%8A%A4%EC%9C%84%EC%B9%AD_CAS_%EB%8F%99%EC%9E%91%EC%9B%90%EB%A6%AC_%EC%A7%88%EB%AC%B8.md) — CPU 캐시 Eviction과 Swap 구분
+- [Exit Code 137과 128 비트 시그널 종료 원리](./2026-12-07_2202_Exit_Code_137%EA%B3%BC_128_%EB%B9%84%ED%8A%B8_%EC%8B%9C%EA%B7%B8%EB%84%90_%EC%A2%85%EB%A3%8C%EC%9B%90%EB%A6%AC_%EC%A7%88%EB%AC%B8.md) — OOM Killer `SIGKILL(9)` 종료 코드
+- [OOM Crash 장애 분석 리포트](../reports/01_oom_crash_issue.md) — 실제 `MemoryGuard` 관측 리포트
