@@ -1,5 +1,12 @@
 # [Bug] CPU Spike - CpuWorker 과점유 임계치 초과에 따른 Watchdog 보호 종료 (SIGTERM)
 
+> **Template: 현상/증거/원인/조치** (`1. Description` → `2. Evidence & Logs` → `3. Root Cause Analysis` → `4. Workaround & Verification`)
+>
+> **B04-02 장애 분석 리포트 파일 목록 (총 3건)**
+> 1. [`reports/01_oom_crash_issue.md`](./01_oom_crash_issue.md) — OOM Crash
+> 2. `reports/02_cpu_spike_issue.md` — **CPU Spike** *(현재 문서)*
+> 3. [`reports/03_deadlock_issue.md`](./03_deadlock_issue.md) — Deadlock
+
 ## 1. Description (현상 설명)
 - **발생 일시**: 2026-12-05 20:21:50 ~ 20:22:24 (Before 기준)
 - **실행 환경**: OrbStack Ubuntu 24.04 (`x86_64`), 일반 사용자 계정(`ghwo61351`), 포트 `0.0.0.0:15034`
@@ -127,3 +134,12 @@ PYTHONUNBUFFERED=1 "$AGENT_HOME/bin/agent-app-leak" 2>&1 | tee evidence/CPU/cpu_
 
 ### ③ 근본 해결을 위한 추가 제안 (Root Fix)
 - `CPU_MAX_OCCUPY=40` 설정으로 쿨다운 기반 안정 동작을 확보했으나, 근본 해결을 위해서는 ① `py-spy`/`perf` Flame Graph 프로파일링으로 핫스팟 함수 특정, ② 연산 알고리즘 시간복잡도 개선 및 Busy-Loop 제거(비동기 I/O 전환), ③ 고부하 작업의 메시지 큐(SQS/Kafka) 비동기 워커 분리 및 Auto Scaling(HPA/ASG) 구성이 필요합니다.
+
+---
+
+## 참고 문서 (Related Study & Deep-Dive)
+- [`top` 전체 CPU 수치가 낮은 이유 및 CPU 부하 판별 지표](../AI_DOC/2026-12-05_2030_top_%EC%A0%84%EC%B2%B4CPU%EC%88%98%EC%B9%98_%EB%82%AE%EC%9D%80%EC%9D%B4%EC%9C%A0_%EB%B0%8F_CPU%EB%B6%80%ED%95%98_%ED%8C%90%EB%B3%84%EC%A7%80%ED%91%9C_%EC%A7%88%EB%AC%B8.md) — 멀티코어·`nice=10` 환경에서 `top` CPU 수치 해석
+- [`top` 전체 항목 해석 및 프로세스 상태 구분](../AI_DOC/2026-12-05_2038_top_%EC%A0%84%EC%B2%B4%ED%95%AD%EB%AA%A9%ED%95%B4%EC%84%9D_%ED%94%84%EB%A1%9C%EC%84%B8%EC%8A%A4%EC%83%81%ED%83%9C%EA%B5%AC%EB%B6%84_%EC%A4%91%EA%B0%840%ED%8D%BC%EC%84%BC%ED%8A%B8%EC%9B%90%EC%9D%B8_%EC%A7%88%EB%AC%B8.md) — `top` 항목(`ni`, `R`/`S` 상태) 상세 해석
+- [CPU After 로그 2종 변화 분석 및 Before 대비 검증](../AI_DOC/2026-12-05_2048_cpu_after_%EB%A1%9C%EA%B7%B82%EC%A2%85_%EB%B3%80%ED%99%94%EB%B6%84%EC%84%9D_%EB%B0%8F_Before%EB%8C%80%EB%B9%84_%EA%B2%80%EC%A6%9D_%EC%A7%88%EB%AC%B8.md) — Before/After 변화 교차 검증
+- [실시간 CPU 사용량을 정확히 측정하는 리눅스 툴](../AI_DOC/2026-12-07_1516_%EC%8B%A4%EC%8B%9C%EA%B0%84_CPU_%EC%82%AC%EC%9A%A9%EB%9F%89_%EC%A0%95%ED%99%95%ED%9E%88_%EC%B8%A1%EC%A0%95%ED%95%98%EB%8A%94_%EB%A6%AC%EB%88%85%EC%8A%A4_%ED%88%B4_%EC%A7%88%EB%AC%B8.md) — 실시간 CPU 측정 도구 비교
+- [OOM · CPU Spike · Deadlock 근본 해결 방법(Root Fix) 상세 설명](../AI_DOC/2026-12-07_2004_OOM_CPU_Deadlock_%EA%B7%BC%EB%B3%B8%ED%95%B4%EA%B2%B0%EB%B0%A9%EB%B2%95_%EC%83%81%EC%84%B8%EC%84%A4%EB%AA%85_%EC%A7%88%EB%AC%B8.md) — CPU 과점유 근본 해결(Root Fix) 가이드

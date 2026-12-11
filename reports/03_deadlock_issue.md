@@ -1,5 +1,12 @@
 # [Bug] Deadlock - 멀티스레드 공유 자원 역순 락 획득(순환 대기)으로 인한 프로세스 무응답(Hang)
 
+> **Template: 현상/증거/원인/조치** (`1. Description` → `2. Evidence & Logs` → `3. Root Cause Analysis` → `4. Workaround & Verification`)
+>
+> **B04-02 장애 분석 리포트 파일 목록 (총 3건)**
+> 1. [`reports/01_oom_crash_issue.md`](./01_oom_crash_issue.md) — OOM Crash
+> 2. [`reports/02_cpu_spike_issue.md`](./02_cpu_spike_issue.md) — CPU Spike
+> 3. `reports/03_deadlock_issue.md` — **Deadlock** *(현재 문서)*
+
 ## 1. Description (현상 설명)
 - **발생 일시**: 2026-12-07 16:05 ~ 16:07 (Before 기준)
 - **실행 환경**: OrbStack Ubuntu 24.04 (`x86_64`), 일반 사용자 계정(`ghwo61351`), 포트 `0.0.0.0:15034`
@@ -63,6 +70,52 @@ htop
   - `5038`, `5039` (초록색 스레드 표시, 메인 스레드 `4893`과 동일한 `VIRT 172M`, `RES 18832K`, `SHR 10360K`, `TIME+ 0:00.00`): 같은 프로세스 메모리를 공유하며 교착 상태에 빠진 `Worker-Thread-1`, `Worker-Thread-2`
 
 ![Deadlock 발생 시 앱 로그, htop 스레드 정체, monitor.sh 동시 관측](../img_for_md/deadlock_before.png)
+
+### ④ 스레드 콜스택 덤프 및 커널 대기 함수(`WCHAN`) 증거 (재현 검증 `PID 27802`)
+- 동일 조건(`MULTI_THREAD_ENABLE=True`)으로 데드락을 추가 재현하여 리눅스 표준 도구(`pstree`, `ps -eLo`, `/proc/<PID>/task/<TID>/stack`)로 **스레드별 커널 콜스택과 대기 채널(`WCHAN`)**을 직접 수집했습니다.
+
+1. **`ps -eLo` 스레드별 커널 대기 함수 (`evidence/DEADLOCK/deadlock_before_wchan.log`)**
+
+```text
+    PID     TID STAT WCHAN                            COMMAND
+  27800   27800 S+   do_wait                          agent-app-leak
+  27802   27802 SNl+ futex_wait                       agent-app-leak
+  27802   27803 SNl+ futex_wait                       agent-app-leak
+  27802   27804 SNl+ futex_wait                       agent-app-leak
+```
+   - 부모 로더(`PID 27800`)는 `do_wait`로 자식 종료를 기다리고 있으며, 자식 워커(`PID 27802`)의 메인 스레드(`27802`)와 워커 스레드 2개(`27803`, `27804`) **전원이 `futex_wait`(뮤텍스 락 대기)** 상태에서 정지해 있습니다.
+- cf) ps -eLo중에 
+   -e : 모든 프로세스조회
+   -L : 프로세스 내부 개별스레드까지 펼쳐서 출력함
+   -o : 출력할 형식 지정(output format)
+
+2. **각 스레드 커널 콜스택 덤프 (`evidence/DEADLOCK/deadlock_tid_stack`)**
+```text
+=== TID: 27802 ===
+[<0>] futex_wait+0x252/0x3b0
+[<0>] do_futex+0xe7/0x140
+[<0>] __se_sys_futex+0x108/0x1b0
+[<0>] do_syscall_64+0xf0/0x380
+[<0>] entry_SYSCALL_64_after_hwframe+0x71/0x79
+=== TID: 27803 ===
+[<0>] futex_wait+0x252/0x3b0
+[<0>] do_futex+0xe7/0x140
+[<0>] __se_sys_futex+0x108/0x1b0
+[<0>] do_syscall_64+0xf0/0x380
+[<0>] entry_SYSCALL_64_after_hwframe+0x71/0x79
+=== TID: 27804 ===
+[<0>] futex_wait+0x252/0x3b0
+[<0>] do_futex+0xe7/0x140
+[<0>] __se_sys_futex+0x108/0x1b0
+[<0>] do_syscall_64+0xf0/0x380
+[<0>] entry_SYSCALL_64_after_hwframe+0x71/0x79
+```
+   - 3개 스레드 모두 시스템 콜(`do_syscall_64` → `__se_sys_futex` → `do_futex`)을 거쳐 **`futex_wait`**에 머물러 있어, 락을 해제할 활성 스레드가 전무한 OS 커널 레벨의 영구 교착상태임을 입증합니다.
+
+3. **`pstree` 프로세스·스레드 계층 대조 (`evidence/DEADLOCK/deadlock_pgrep_pstree.png`)**
+   - `agent-app-leak(27800)` → `agent-app-leak(27802)` → `{agent-app-leak}(27803)`, `{agent-app-leak}(27804)` 구조가 위 `ps -eLo` 및 `/proc/27802/task/*/stack`의 `TID`와 1:1 일치합니다.
+
+![Deadlock 발생 시 pstree 프로세스·스레드 계층 (PID 27800/27802, TID 27803/27804)](../evidence/DEADLOCK/deadlock_pgrep_pstree.png)
 
 ---
 
@@ -131,3 +184,11 @@ PYTHONUNBUFFERED=1 "$AGENT_HOME/bin/agent-app-leak" 2>&1 | tee evidence/DEADLOCK
 ### ③ 근본 해결을 위한 추가 제안 (Root Fix)
 - `MULTI_THREAD_ENABLE=False`는 멀티스레드 동시성 이점을 포기하는 **임시 조치(Workaround)**입니다.
 - 멀티스레드 환경에서도 Deadlock을 원천 차단하려면 ① 모든 스레드가 항상 같은 순서(`Shared_Memory_A` → `Socket_Pool_B`)로 락을 획득하는 **Lock Ordering(순환 대기 제거)**, ② `tryLock(timeout)`을 통한 타임아웃 후 보유 락 즉시 반납, ③ 로그 기록을 `Queue` 기반 비동기 워커로 분리해 임계 구역 중첩 제거, ④ 워커 Heartbeat 기반 Liveness Probe 도입이 필요합니다.
+
+---
+
+## 참고 문서 (Related Study & Deep-Dive)
+- [평가 항목 #15 보완: 데드락 스레드 콜스택 추적 및 `futex_wait` 커널 분석](../AI_DOC/2026-12-11_2038_%ED%8F%89%EA%B0%8015%EB%B2%88_%EB%8D%B0%EB%93%9C%EB%9D%BD_%EC%8A%A4%EB%A0%88%EB%93%9C_%EC%BD%9C%EC%8A%A4%ED%83%9D_%EC%B6%94%EC%A0%81_%EB%B0%8F_futex_wait_%EB%B6%84%EC%84%9D_%EC%A7%88%EB%AC%B8.md) — `pstree` · `ps -eLo` · `/proc/<PID>/task/*/stack` 커널 콜스택 교차 검증
+- [Deadlock `htop` · `pstree` 4개 항목(프로세스·스레드) 해석](../AI_DOC/2026-12-07_1622_Deadlock_htop_pstree_4%EA%B0%9C%ED%95%AD%EB%AA%A9_%ED%94%84%EB%A1%9C%EC%84%B8%EC%8A%A4_%EC%8A%A4%EB%A0%88%EB%93%9C_%ED%95%B4%EC%84%9D_%EC%A7%88%EB%AC%B8.md) — `htop`/`pstree` 4개 항목(부모·메인·워커 2스레드) 해석
+- [Deadlock 로그 기반 심화 추론 3가지](../AI_DOC/2026-12-07_2154_Deadlock_%EB%A1%9C%EA%B7%B8%EA%B8%B0%EB%B0%98_%EC%8B%AC%ED%99%94%EC%B6%94%EB%A1%A0_3%EA%B0%80%EC%A7%80_%EC%A7%88%EB%AC%B8.md) — 데드락 로그 기반 심화 추론
+- [OOM · CPU Spike · Deadlock 근본 해결 방법(Root Fix) 상세 설명](../AI_DOC/2026-12-07_2004_OOM_CPU_Deadlock_%EA%B7%BC%EB%B3%B8%ED%95%B4%EA%B2%B0%EB%B0%A9%EB%B2%95_%EC%83%81%EC%84%B8%EC%84%A4%EB%AA%85_%EC%A7%88%EB%AC%B8.md) — Lock Ordering · `tryLock` 등 근본 해결(Root Fix) 가이드

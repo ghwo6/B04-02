@@ -1,5 +1,12 @@
 # [Bug] OOM Crash - 힙(Heap) 메모리 누수로 인한 MemoryGuard 임계치 초과 강제 종료
 
+> **Template: 현상/증거/원인/조치** (`1. Description` → `2. Evidence & Logs` → `3. Root Cause Analysis` → `4. Workaround & Verification`)
+>
+> **B04-02 장애 분석 리포트 파일 목록 (총 3건)**
+> 1. `reports/01_oom_crash_issue.md` — **OOM Crash** *(현재 문서)*
+> 2. [`reports/02_cpu_spike_issue.md`](./02_cpu_spike_issue.md) — CPU Spike
+> 3. [`reports/03_deadlock_issue.md`](./03_deadlock_issue.md) — Deadlock
+
 ## 1. Description (현상 설명)
 - **발생 일시**: 2026-12-04 22:09:59 ~ 22:10:10 (Before 기준)
 - **실행 환경**: OrbStack Ubuntu 24.04 (`x86_64`), 일반 사용자 계정(`ghwo61351`), 포트 `0.0.0.0:15034`
@@ -115,3 +122,11 @@ PYTHONUNBUFFERED=1 "$AGENT_HOME/bin/agent-app-leak" 2>&1 | tee evidence/OOM/oom_
 ### ③ 근본 해결을 위한 추가 제안 (Root Fix)
 - `MEMORY_LIMIT` 상향은 장애 발생 시점을 늦춰주는 **임시 조치(Workaround)**일 뿐, 3초마다 `+25MB`씩 증가하는 누수 현상 자체는 동일하게 발생했습니다.
 - 근본 해결을 위해서는 ① `tracemalloc` 등 메모리 프로파일링으로 누수 객체 특정, ② 불필요한 힙 데이터 명시적 해제(`del`/`pop`) 및 참조 제거, ③ 캐시 상한(LRU `maxsize`) 및 TTL 만료 정책 적용, ④ Docker `--memory`/K8s `limits.memory` 기반 자원 격리가 필요합니다.
+
+---
+
+## 참고 문서 (Related Study & Deep-Dive)
+- [OOM 로그 비교 및 `PPID` 워커 추적 트러블슈팅](../AI_DOC/2026-12-04_2028_OOM_%EB%A1%9C%EA%B7%B8%EB%B9%84%EA%B5%90_%EB%B0%8F_PPID_%EC%9B%8C%EC%BB%A4%EC%B6%94%EC%A0%81_%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85_%EC%A7%88%EB%AC%B8.md) — 부모 로더 vs 자식 워커 `PPID` 추적 트러블슈팅
+- [프로세스 vs 스레드 `PID`별 `RSS` 메모리 추적 원리](../AI_DOC/2026-12-05_1508_%ED%94%84%EB%A1%9C%EC%84%B8%EC%8A%A4_vs_%EC%8A%A4%EB%A0%88%EB%93%9C_PID%EB%B3%84_RSS_%EB%A9%94%EB%AA%A8%EB%A6%AC%EC%B6%94%EC%A0%81_%EC%9B%90%EB%A6%AC_%EC%A7%88%EB%AC%B8.md) — PID별 물리 메모리(`RSS`) 추적 원리
+- [Swap · 페이지 폴트 · OOM Killer 개념 정리](../AI_DOC/2026-12-07_2157_Swap_%ED%8E%98%EC%9D%B4%EC%A7%80%ED%8F%B4%ED%8A%B8_OOM_Killer_%EA%B0%9C%EB%85%90%EC%A0%95%EB%A6%AC_%EC%A7%88%EB%AC%B8.md) — Swap · Page Fault · 커널 OOM Killer 원리
+- [OOM · CPU Spike · Deadlock 근본 해결 방법(Root Fix) 상세 설명](../AI_DOC/2026-12-07_2004_OOM_CPU_Deadlock_%EA%B7%BC%EB%B3%B8%ED%95%B4%EA%B2%B0%EB%B0%A9%EB%B2%95_%EC%83%81%EC%84%B8%EC%84%A4%EB%AA%85_%EC%A7%88%EB%AC%B8.md) — 메모리 누수 근본 해결(Root Fix) 가이드

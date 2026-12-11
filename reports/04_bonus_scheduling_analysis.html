@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B04-02 보너스 과제: 스케줄링 알고리즘 추론 &amp; 핵심 개념 시각화</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #162033;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --purple: #a78bfa;
+      --thread-a: #38bdf8;
+      --thread-b: #34d399;
+      --thread-c: #a78bfa;
+      --gap: #475569;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #0b1120 0%, #0f172a 100%);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 32px 20px 64px;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(167, 139, 250, 0.12));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px;
+      padding: 28px 30px;
+      margin-bottom: 24px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: 26px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .kpi {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--accent);
+      margin-top: 2px;
+    }
+
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 26px;
+      margin-bottom: 22px;
+    }
+
+    h2 {
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h3 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #f1f5f9;
+    }
+
+    p { color: #cbd5e1; font-size: 14.5px; margin-bottom: 10px; }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      background: var(--card-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--accent);
+      color: #f8fafc;
+    }
+
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: #f8fafc;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .sim-box {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+
+    .sim-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .verdict {
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .verdict.match {
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+    }
+
+    .verdict.reject {
+      background: rgba(251, 113, 133, 0.15);
+      color: var(--rose);
+      border: 1px solid rgba(251, 113, 133, 0.4);
+    }
+
+    .gantt-track {
+      display: flex;
+      width: 100%;
+      height: 52px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #111827;
+      margin: 14px 0 8px;
+    }
+
+    .gantt-seg {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #0b1120;
+      border-right: 1px solid rgba(15, 23, 42, 0.35);
+      transition: transform 0.15s ease;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .gantt-seg span {
+      font-size: 10.5px;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+
+    .seg-a { background: var(--thread-a); }
+    .seg-b { background: var(--thread-b); }
+    .seg-c { background: var(--thread-c); }
+    .seg-gap { background: #334155; color: #cbd5e1; font-size: 10px; }
+
+    .axis {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    pre {
+      background: #090f1c;
+      border: 1px solid #263449;
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #cbd5e1;
+    }
+
+    .hl-a { color: #38bdf8; }
+    .hl-b { color: #34d399; }
+    .hl-c { color: #c4b5fd; }
+    .hl-warn { color: #fbbf24; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+    }
+
+    .card-inner {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .pill {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+
+    .pill-blue { background: rgba(56, 189, 248, 0.15); color: var(--accent); }
+    .pill-green { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+    .pill-amber { background: rgba(251, 191, 36, 0.15); color: var(--amber); }
+    .pill-purple { background: rgba(167, 139, 250, 0.15); color: var(--purple); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      margin-top: 8px;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    th {
+      background: #131d31;
+      color: #f1f5f9;
+      font-weight: 700;
+    }
+
+    td { color: #cbd5e1; }
+
+    ul {
+      padding-left: 18px;
+      color: #cbd5e1;
+      font-size: 14px;
+    }
+
+    li { margin-bottom: 6px; }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">B04-02 보너스 과제 · OS 스케줄링 역추론</span>
+      <h1>로그 패턴 분석을 통한 스케줄링 알고리즘 추론</h1>
+      <p class="subtitle">
+        <code>agent-app-leak</code> 정상 실행 구간(<code>[Healthy System Monitoring]</code>)의 <code>[Scheduler]</code> 로그 2회 교차 검증 결과와 핵심 OS 스케줄링 개념(선점·비선점, Round-Robin, Priority, FCFS)을 한눈에 정리한 시각화 문서입니다.
+      </p>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">최종 추론 알고리즘</div>
+          <div class="kpi-value" style="color: var(--green);">비선점 FCFS (FIFO)</div>
+          <div class="kpi-sub">선점(중단·재개) 0회 확정</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">전체 실행 시간</div>
+          <div class="kpi-value">774 ms</div>
+          <div class="kpi-sub">1·2회차 교차 검증 동일</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">태스크별 순수 실행</div>
+          <div class="kpi-value">207 / 206 / 205 ms</div>
+          <div class="kpi-sub">20%당 약 51~52ms 간격</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">평균 시작 대기 시간</div>
+          <div class="kpi-value">~260 ms</div>
+          <div class="kpi-sub">A(1ms) → B(260ms) → C(518ms)</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 섹션 1: 인터랙티브 알고리즘 비교 -->
+    <section>
+      <h2>1. 실제 관측 타임라인 vs 3대 스케줄링 알고리즘 비교</h2>
+      <p>아래 탭을 눌러 <strong>실제 <code>agent-app-leak</code>에서 관측된 패턴(FCFS)</strong>과 <strong>Round-Robin / 선점형 Priority</strong>였다면 나타났을 패턴을 직접 비교해 보세요.</p>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-sim="fcfs" onclick="renderSim('fcfs', this)">✅ 실제 관측: 비선점 FCFS (FIFO)</button>
+        <button class="tab-btn" data-sim="rr" onclick="renderSim('rr', this)">🔄 가상 비교: Round-Robin (선점형 시분할)</button>
+        <button class="tab-btn" data-sim="priority" onclick="renderSim('priority', this)">🚨 가상 비교: 선점형 Priority (우선순위)</button>
+      </div>
+
+      <div class="sim-box">
+        <div class="sim-header">
+          <h3 id="sim-title" style="margin:0;"></h3>
+          <span id="sim-verdict" class="verdict"></span>
+        </div>
+        <p id="sim-desc" style="margin-bottom:10px;"></p>
+
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background: var(--thread-a);"></span> Thread-A</div>
+          <div class="legend-item"><span class="dot" style="background: var(--thread-b);"></span> Thread-B</div>
+          <div class="legend-item"><span class="dot" style="background: var(--thread-c);"></span> Thread-C</div>
+          <div class="legend-item"><span class="dot" style="background: #334155;"></span> 전환 간격(+52ms)</div>
+        </div>
+
+        <div id="gantt" class="gantt-track"></div>
+        <div id="axis" class="axis"></div>
+
+        <h3 style="margin-top:12px;">로그 패턴 비교</h3>
+        <pre id="sim-log"></pre>
+      </div>
+    </section>
+
+    <!-- 섹션 2: 선점 vs 비선점 -->
+    <section>
+      <h2>2. 먼저 이해하기: 선점(Preemptive) vs 비선점(Non-preemptive)</h2>
+      <p>스케줄링 알고리즘을 나누는 가장 핵심 기준은 단 하나, <strong>"OS가 실행 중인 작업에서 중간에 CPU를 빼앗을 수 있는가?"</strong>입니다.</p>
+      <div class="grid-2">
+        <div class="card-inner">
+          <span class="pill pill-green">비선점 (Non-preemptive)</span>
+          <h3>"다 끝날 때까지 아무도 못 뺏는다"</h3>
+          <p>한 번 CPU를 잡으면 <strong>작업이 100% 완료되거나 스스로 반납(I/O 대기 등)할 때까지</strong> 계속 점유합니다.</p>
+          <ul>
+            <li><strong>비유</strong>: 1인용 식당 자리 — 먼저 앉은 손님이 다 먹고 일어날 때까지 대기</li>
+            <li><strong>장점</strong>: 중간 문맥 교환(Context Switching)이 없어 전체 처리량(Throughput)이 우수</li>
+            <li><strong>단점</strong>: 앞 작업이 길면 뒤의 짧은 작업이 전부 기다리는 지연 발생</li>
+          </ul>
+        </div>
+        <div class="card-inner">
+          <span class="pill pill-blue">선점 (Preemptive)</span>
+          <h3>"시간 만료나 급한 작업이면 중간에 뺏는다"</h3>
+          <p>작업이 끝나지 않았더라도 <strong>할당 시간이 끝나거나 더 급한 작업이 오면 OS가 강제로 CPU를 회수</strong>합니다.</p>
+          <ul>
+            <li><strong>비유</strong>: 시간제 순번 교대 / 병원 응급실</li>
+            <li><strong>장점</strong>: 모든 작업의 첫 응답 시간(Response Time)과 공정성이 뛰어남</li>
+            <li><strong>단점</strong>: 잦은 문맥 교환(레지스터 저장·복원, 캐시 미스) 오버헤드 발생</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 섹션 3: 3대 알고리즘 개념 카드 -->
+    <section>
+      <h2>3. 3대 스케줄링 알고리즘 핵심 개념</h2>
+      <div class="grid-3">
+        <div class="card-inner">
+          <span class="pill pill-blue">선점형 시분할</span>
+          <h3>Round-Robin (라운드 로빈)</h3>
+          <p>모든 작업에 똑같은 <strong>시간 할당량(Time Quantum, 예: 50ms)</strong>을 주고, 시간이 다 되면 강제 중단 후 큐 맨 뒤로 보냅니다.</p>
+          <ul>
+            <li><code>A → B → C → A Resumed</code> 교차 실행</li>
+            <li>실시간 웹/API 서버에 적합</li>
+            <li>우리 로그에서는 교차·재개 0회로 <strong>기각</strong></li>
+          </ul>
+        </div>
+        <div class="card-inner">
+          <span class="pill pill-amber">선점형 / 비선점형</span>
+          <h3>Priority (우선순위)</h3>
+          <p>작업별 중요도를 매겨 급한 작업부터 실행합니다. 선점형은 더 급한 작업이 오면 실행 중이던 작업을 즉시 가로챕니다.</p>
+          <ul>
+            <li>병원 응급실과 동일한 구조</li>
+            <li>낮은 순위 작업의 <strong>기아 현상(Starvation)</strong> 위험 → <strong>Aging</strong>으로 보완</li>
+            <li>우리 로그에서는 등록순 역전 없어 <strong>기각</strong></li>
+          </ul>
+        </div>
+        <div class="card-inner">
+          <span class="pill pill-green">비선점형 선입선출 · 확정</span>
+          <h3>FCFS (First-Come, First-Served)</h3>
+          <p>큐의 <strong>FIFO(선입선출)</strong>와 동일하게, 먼저 들어온 작업이 100% 끝날 때까지 중단 없이 처리 후 다음 작업으로 넘어갑니다.</p>
+          <ul>
+            <li>은행·식당 줄서기 비유</li>
+            <li>기아 현상 없음, 문맥 교환 최소화</li>
+            <li>긴 작업 뒤에 짧은 작업이 밀리는 <strong>호송 효과(Convoy Effect)</strong> 주의</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 섹션 4: 실제 관측 정량 표 -->
+    <section>
+      <h2>4. 실제 관측 정량 데이터 (교차 검증 완료)</h2>
+      <p>
+        1회차(<code>evidence/DEADLOCK/deadlock_after_app.log</code>, <code>2026-12-07 16:24:46,314 ~ 47,088</code>)와
+        2회차(<code>evidence/CPU/cpu_after_app.log</code>, <code>2026-12-05 20:45:09,304 ~ 10,078</code>) 모두 <strong>총 774ms, 선점 0회</strong>로 100% 동일한 결과를 보였습니다.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>태스크</th>
+            <th>시작 시각</th>
+            <th>완료 시각</th>
+            <th>순수 실행 시간</th>
+            <th>시작 전 대기 시간</th>
+            <th>중단(선점) 여부</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong class="hl-a">Thread-A</strong></td>
+            <td><code>16:24:46,315</code></td>
+            <td><code>16:24:46,522</code></td>
+            <td><strong>207ms</strong></td>
+            <td>~1ms</td>
+            <td>없음 (20%→100% 연속)</td>
+          </tr>
+          <tr>
+            <td><strong class="hl-b">Thread-B</strong></td>
+            <td><code>16:24:46,574</code></td>
+            <td><code>16:24:46,780</code></td>
+            <td><strong>206ms</strong></td>
+            <td>~260ms (A 종료 후 +52ms)</td>
+            <td>없음 (20%→100% 연속)</td>
+          </tr>
+          <tr>
+            <td><strong class="hl-c">Thread-C</strong></td>
+            <td><code>16:24:46,832</code></td>
+            <td><code>16:24:47,037</code></td>
+            <td><strong>205ms</strong></td>
+            <td>~518ms (B 종료 후 +52ms)</td>
+            <td>없음 (20%→100% 연속)</td>
+          </tr>
+          <tr>
+            <td><strong>합계 / 평균</strong></td>
+            <td><code>16:24:46,314</code></td>
+            <td><code>16:24:47,088</code></td>
+            <td><strong>총 774ms</strong></td>
+            <td>평균 ~260ms</td>
+            <td><strong>선점 0회 (비선점 FCFS)</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 섹션 5: 적합한 아키텍처 -->
+    <section>
+      <h2>5. FCFS 장단점 및 실무 아키텍처 적합성</h2>
+      <div class="grid-2">
+        <div class="card-inner">
+          <span class="pill pill-green">✅ FCFS가 적합한 서비스</span>
+          <h3>처리량(Throughput) · 순서 보장 중심</h3>
+          <ul>
+            <li><strong>야간 정산 / 통계 배치 서버</strong>: 실시간 응답보다 정해진 시간 내 전체 처리 효율이 중요</li>
+            <li><strong>대용량 ETL 파이프라인 / 로그 집계 워커</strong>: 문맥 교환 없이 한 번에 처리할 때 CPU·캐시 효율 극대화</li>
+            <li><strong>직렬 트랜잭션 처리기</strong>: 먼저 들어온 이벤트가 반드시 먼저 완료되어야 정합성이 유지되는 경우</li>
+          </ul>
+        </div>
+        <div class="card-inner">
+          <span class="pill pill-purple">⚠️ FCFS가 부적합한 서비스 &amp; 대안</span>
+          <h3>실시간 응답 속도(Latency) 중심</h3>
+          <ul>
+            <li><strong>실시간 웹 API / 채팅 / 인터랙티브 백엔드</strong>: 무거운 요청 1건이 뒤의 짧은 요청을 모두 막는 <strong>Convoy Effect</strong>가 치명적</li>
+            <li><strong>실무 대안 1</strong>: 시분할 스케줄링(<strong>Round-Robin / Linux CFS</strong>) 및 비동기 이벤트 루프(<code>asyncio</code>/<code>epoll</code>) 적용</li>
+            <li><strong>실무 대안 2</strong>: 메시지 큐(<code>SQS</code>, <code>RabbitMQ</code>)에서 배치 큐와 긴급 큐를 분리하는 <strong>Priority Queue</strong> 구성</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      B04-02: 컴퓨터가 갑자기 느려지거나 멈췄을 때 원인 찾아 고치기 · 보너스 리포트 시각화 문서 (<code>reports/04_bonus_scheduling_analysis.md</code> 연동)
+    </footer>
+  </div>
+
+  <script>
+    const SCENARIOS = {
+      fcfs: {
+        title: "비선점 FCFS (First-Come, First-Served / FIFO) — 실제 agent-app-leak 관측",
+        verdict: "실제 로그 100% 일치 (확정)",
+        verdictClass: "match",
+        desc: "등록된 순서(['Thread-A', 'Thread-B', 'Thread-C'])대로 앞선 작업이 100% 완료될 때까지 중간 중단 없이 독점 실행됩니다. 문맥 교환이 없지만 뒷순위일수록 대기 시간(1ms → 260ms → 518ms)이 누적됩니다.",
+        segments: [
+          { label: "Thread-A", sub: "20%→100% (207ms)", cls: "seg-a", flex: 207 },
+          { label: "+52", sub: "", cls: "seg-gap", flex: 52 },
+          { label: "Thread-B", sub: "20%→100% (206ms)", cls: "seg-b", flex: 206 },
+          { label: "+52", sub: "", cls: "seg-gap", flex: 52 },
+          { label: "Thread-C", sub: "20%→100% (205ms)", cls: "seg-c", flex: 205 },
+          { label: "+51", sub: "", cls: "seg-gap", flex: 51 }
+        ],
+        axis: ["0ms", "207ms (A 완료)", "260ms (B 시작)", "466ms (B 완료)", "518ms (C 시작)", "774ms (전체 완료)"],
+        log:
+`<span class="hl-a">16:24:46,315 [Thread-A] Task Started. Calculating... (20%)</span>
+<span class="hl-a">16:24:46,366 [Thread-A] Calculating... (40%) → (60%) → (80%)</span>
+<span class="hl-a">16:24:46,522 [Thread-A] Task Completed. (100%)   &lt;-- 중단 0회!</span>
+<span class="hl-b">16:24:46,574 [Thread-B] Task Started. Calculating... (20%)</span>
+<span class="hl-b">16:24:46,780 [Thread-B] Task Completed. (100%)   &lt;-- 중단 0회!</span>
+<span class="hl-c">16:24:46,832 [Thread-C] Task Started. Calculating... (20%)</span>
+<span class="hl-c">16:24:47,037 [Thread-C] Task Completed. (100%)   &lt;-- 중단 0회!</span>
+16:24:47,088 [Scheduler] All tasks completed.`
+      },
+      rr: {
+        title: "Round-Robin (선점형 시분할, Time Quantum 예시) — 가상 비교",
+        verdict: "실제 로그와 불일치 (기각)",
+        verdictClass: "reject",
+        desc: "만약 Round-Robin이었다면 정해진 시간 할당량마다 실행 중인 스레드가 강제로 멈추고(선점) 다음 스레드로 교대하며, 이후 Resumed 로그와 함께 A → B → C → A 교차 실행이 나타났어야 합니다.",
+        segments: [
+          { label: "A", sub: "20%", cls: "seg-a", flex: 1 },
+          { label: "B", sub: "20%", cls: "seg-b", flex: 1 },
+          { label: "C", sub: "20%", cls: "seg-c", flex: 1 },
+          { label: "A", sub: "40%", cls: "seg-a", flex: 1 },
+          { label: "B", sub: "40%", cls: "seg-b", flex: 1 },
+          { label: "C", sub: "40%", cls: "seg-c", flex: 1 },
+          { label: "A", sub: "60%", cls: "seg-a", flex: 1 },
+          { label: "B", sub: "60%", cls: "seg-b", flex: 1 },
+          { label: "C", sub: "60%", cls: "seg-c", flex: 1 },
+          { label: "A~C", sub: "100%", cls: "seg-gap", flex: 2 }
+        ],
+        axis: ["0ms", "Quantum #1", "Quantum #2", "Quantum #3", "Resumed 교차 반복", "완료"],
+        log:
+`<span class="hl-a">[Thread-A] Task Started. Calculating... (20%)</span>  <span class="hl-warn">&lt;-- 시간 만료, A 중단!</span>
+<span class="hl-b">[Thread-B] Task Started. Calculating... (20%)</span>  <span class="hl-warn">&lt;-- 시간 만료, B 중단!</span>
+<span class="hl-c">[Thread-C] Task Started. Calculating... (20%)</span>  <span class="hl-warn">&lt;-- 시간 만료, C 중단!</span>
+<span class="hl-a">[Thread-A] Resumed. Calculating... (40%)</span>       <span class="hl-warn">&lt;-- A 재개 (실제 로그에 없음)</span>
+<span class="hl-b">[Thread-B] Resumed. Calculating... (40%)</span>
+<span class="hl-c">[Thread-C] Resumed. Calculating... (40%)</span>`
+      },
+      priority: {
+        title: "선점형 Priority (우선순위 가로채기) — 가상 비교",
+        verdict: "실제 로그와 불일치 (기각)",
+        verdictClass: "reject",
+        desc: "만약 선점형 Priority였다면 Thread-A 실행 도중 더 높은 우선순위(예: 긴급 Thread-C)가 도착할 때 A를 즉시 중단하고 C가 먼저 100% 끝낸 뒤 A가 재개되는 순서 역전이 나타났어야 합니다.",
+        segments: [
+          { label: "Thread-A", sub: "20%→40%", cls: "seg-a", flex: 2 },
+          { label: "Thread-C (긴급 선점)", sub: "20%→100%", cls: "seg-c", flex: 4 },
+          { label: "Thread-A 재개", sub: "60%→100%", cls: "seg-a", flex: 3 },
+          { label: "Thread-B", sub: "20%→100%", cls: "seg-b", flex: 4 }
+        ],
+        axis: ["0ms", "긴급 C 도착 (A 선점)", "C 완료 후 A 재개", "B 실행", "완료"],
+        log:
+`<span class="hl-a">[Thread-A] Task Started. Calculating... (20%) → (40%)</span>
+<span class="hl-c">[Thread-C] HIGH PRIORITY ARRIVED! Preempting Thread-A...</span>  <span class="hl-warn">&lt;-- 가로채기 발생</span>
+<span class="hl-c">[Thread-C] Calculating... (20%) → ... → Task Completed. (100%)</span>
+<span class="hl-a">[Thread-A] Resumed. Calculating... (60%) → Task Completed. (100%)</span>
+<span class="hl-b">[Thread-B] Task Started. Calculating... (20%) → Task Completed. (100%)</span>`
+      }
+    };
+
+    function saveTabState(key) {
+      try {
+        history.replaceState(null, "", "#" + key);
+      } catch (e) {
+        window.location.hash = key;
+      }
+      try {
+        sessionStorage.setItem("bonus_sim_tab", key);
+      } catch (e) {}
+    }
+
+    function loadInitialTab() {
+      const fromHash = window.location.hash.replace("#", "");
+      if (SCENARIOS[fromHash]) return fromHash;
+      try {
+        const fromStorage = sessionStorage.getItem("bonus_sim_tab");
+        if (SCENARIOS[fromStorage]) return fromStorage;
+      } catch (e) {}
+      return "fcfs";
+    }
+
+    function renderSim(key, btn, persist = true) {
+      if (!SCENARIOS[key]) key = "fcfs";
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      const targetBtn = btn || document.querySelector(`.tab-btn[data-sim="${key}"]`);
+      if (targetBtn) targetBtn.classList.add("active");
+
+      const data = SCENARIOS[key];
+      document.getElementById("sim-title").textContent = data.title;
+      const verdictEl = document.getElementById("sim-verdict");
+      verdictEl.textContent = data.verdict;
+      verdictEl.className = "verdict " + data.verdictClass;
+      document.getElementById("sim-desc").textContent = data.desc;
+
+      const gantt = document.getElementById("gantt");
+      gantt.innerHTML = "";
+      data.segments.forEach(seg => {
+        const el = document.createElement("div");
+        el.className = "gantt-seg " + seg.cls;
+        el.style.flex = seg.flex;
+        el.innerHTML = `${seg.label}${seg.sub ? `<span>${seg.sub}</span>` : ""}`;
+        gantt.appendChild(el);
+      });
+
+      const axis = document.getElementById("axis");
+      axis.innerHTML = data.axis.map(t => `<span>${t}</span>`).join("");
+
+      document.getElementById("sim-log").innerHTML = data.log;
+      if (persist) saveTabState(key);
+    }
+
+    renderSim(loadInitialTab(), null, false);
+  </script>
+</body>
+</html>
